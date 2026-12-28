@@ -112,3 +112,17 @@ as $$
   with deleted as (delete from reports where expires_at < now() and not pinned returning 1)
   select count(*)::integer from deleted;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Usage counters
+-- ---------------------------------------------------------------------------
+
+-- The rate limiter's shared state: one row per visitor per hour, and one per
+-- endpoint per day. Visitors appear only as a hash. See src/lib/rate-limit/shared.ts.
+create table if not exists usage_counters (
+  key        text primary key,
+  count      integer     not null,
+  expires_at timestamptz not null
+);
+
+create index if not exists usage_counters_expires_idx on usage_counters (expires_at);

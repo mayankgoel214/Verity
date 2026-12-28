@@ -208,11 +208,13 @@ built on — silently, because the option is accepted rather than rejected.
 **Rate limiting that holds.** The first version kept its state in a
 module-level `Map`, so it reset on every cold start and was per-instance
 besides: a visitor who kept asking simply got a fresh allowance from whichever
-lambda answered. It is a fixed window in Upstash Redis now, namespaced by
+lambda answered. It is a fixed window in Postgres now, namespaced by
 environment so a test run or a preview deployment cannot drain the budget the
-public deployment is meant to have. When Redis is unreachable the in-memory
+public deployment is meant to have. When the database is unreachable the in-memory
 limiter takes over — a deliberate fail-open, because refusing every visitor
-because a cache is down is worse than a weakened ceiling.
+because a store is down is worse than a weakened ceiling. It spent some time in
+Upstash Redis in between, which failed without anyone noticing; the fallback now
+reports itself, and `/api/health?deep=1` checks for it.
 
 **768 dimensions, on purpose.** `gemini-embedding-001` is natively 3072 and
 accepts `outputDimensionality`. The LangChain wrapper accepts that option and
@@ -238,7 +240,7 @@ attempt on failure, then a hard error.
 Next.js 15 (App Router, RSC, streaming) · TypeScript strict · Tailwind 4 ·
 LangChain (LCEL, `BaseRetriever`, structured output) · Gemini
 (`gemini-3.6-flash`, `gemini-embedding-001`) · Postgres + pgvector on Neon ·
-Upstash Redis · Sentry · zod · Recharts · pdf-parse · mammoth · Jest ·
+Sentry · zod · Recharts · pdf-parse · mammoth · Jest ·
 Playwright · Docker · GitHub Actions · Vercel.
 
 Retrieval — BM25, cosine over a flat vector matrix, int8 quantization,
@@ -249,8 +251,7 @@ repository rather than imported.
 
 One key, `GOOGLE_GEMINI_API_KEY`. Everything else is optional and the app says
 so rather than failing: without `DATABASE_URL` a run still works but is not
-saved, without Upstash the rate limiter falls back to per-instance, and without
-a Sentry DSN nothing is reported. `/search` and `/evaluation` need no
+saved and the rate limiter falls back to per-instance, and without a Sentry DSN nothing is reported. `/search` and `/evaluation` need no
 configuration at all — the index is committed.
 
 ## What this is not

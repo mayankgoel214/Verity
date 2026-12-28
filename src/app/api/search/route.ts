@@ -7,12 +7,8 @@ import { getGeminiEmbeddingService } from "@/lib/ai/gemini-embeddings";
 import { Trace } from "@/lib/telemetry/trace";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { toPublicFailure } from "@/lib/errors/public-error";
-import {
-  RERANK_BUCKET,
-  SEARCH_BUCKET,
-  checkRateLimit,
-  visitorKeyFrom,
-} from "@/lib/demo/rate-limit";
+import { RERANK_BUCKET, SEARCH_BUCKET, visitorKeyFrom } from "@/lib/demo/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit/shared";
 
 /**
  * The retrieval playground.
@@ -50,7 +46,7 @@ export async function POST(request: Request) {
   }
 
   const visitor = visitorKeyFrom(request.headers);
-  const limit = checkRateLimit(visitor, SEARCH_BUCKET);
+  const limit = await checkRateLimit(visitor, SEARCH_BUCKET);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: limit.reason, retryAfterSeconds: limit.retryAfterSeconds },
@@ -61,7 +57,7 @@ export async function POST(request: Request) {
   let rerankAllowed = false;
   let rerankRefusal: string | undefined;
   if (body.withRerank) {
-    const rerankLimit = checkRateLimit(visitor, RERANK_BUCKET);
+    const rerankLimit = await checkRateLimit(visitor, RERANK_BUCKET);
     rerankAllowed = rerankLimit.allowed;
     rerankRefusal = rerankLimit.reason;
   }
