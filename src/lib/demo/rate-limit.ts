@@ -11,10 +11,10 @@
  * embedding call. Charging them against the same allowance would either make
  * search uselessly scarce or make assessment dangerously cheap.
  *
- * State is in memory, which means it resets on cold start and is per-instance.
- * That is a real weakness and the right fix is a shared store — but for public
- * endpoints nobody is signed in to, an imperfect ceiling is much better than
- * none, and the alternative is a Redis dependency for a demo page.
+ * State here is in memory, which means it resets on cold start and is
+ * per-instance. That makes it the fallback, not the limiter: routes call
+ * src/lib/rate-limit/shared.ts, which counts in Postgres and comes here only
+ * when the database is missing or down.
  */
 
 export interface BucketConfig {

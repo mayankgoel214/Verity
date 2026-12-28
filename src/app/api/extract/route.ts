@@ -7,7 +7,8 @@ import {
   MAX_UPLOAD_BYTES,
 } from "@/lib/documents/extract";
 import { MAX_DOCUMENT_CHARS } from "@/lib/pipeline/assess";
-import { EXTRACT_BUCKET, checkRateLimit, visitorKeyFrom } from "@/lib/demo/rate-limit";
+import { EXTRACT_BUCKET, visitorKeyFrom } from "@/lib/demo/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit/shared";
 
 /**
  * Turns an uploaded file into text.
@@ -24,7 +25,7 @@ import { EXTRACT_BUCKET, checkRateLimit, visitorKeyFrom } from "@/lib/demo/rate-
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
-  const limit = checkRateLimit(visitorKeyFrom(request.headers), EXTRACT_BUCKET);
+  const limit = await checkRateLimit(visitorKeyFrom(request.headers), EXTRACT_BUCKET);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: limit.reason, retryAfterSeconds: limit.retryAfterSeconds },

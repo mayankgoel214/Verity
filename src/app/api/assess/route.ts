@@ -3,7 +3,7 @@ import { toPublicFailure } from "@/lib/errors/public-error";
 
 import { assessDocumentStream, MAX_DOCUMENT_CHARS } from "@/lib/pipeline/assess";
 import { ASSESS_BUCKET, visitorKeyFrom } from "@/lib/demo/rate-limit";
-import { checkRateLimit } from "@/lib/rate-limit/redis";
+import { checkRateLimit } from "@/lib/rate-limit/shared";
 import { findCachedReport, saveReport } from "@/lib/db/reports";
 import { DEMO_DOCUMENT, DEMO_PROJECT_DESCRIPTION } from "@/lib/demo/fixture";
 

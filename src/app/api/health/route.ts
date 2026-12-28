@@ -3,6 +3,7 @@ import { isUsingStubModel } from "@/lib/ai/endpoint";
 
 import { getRetrievalStore } from "@/lib/retrieval/store";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { isSharedLimitWorking } from "@/lib/rate-limit/shared";
 
 /**
  * Liveness and readiness.
@@ -16,7 +17,7 @@ import { AI_CONFIG } from "@/lib/ai/config";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const checks: Record<string, { ok: boolean; detail: string }> = {};
 
   try {
@@ -49,6 +50,17 @@ export async function GET() {
         ? `GOOGLE_GEMINI_API_KEY is set; model ${AI_CONFIG.gemini.model}`
         : "GOOGLE_GEMINI_API_KEY is not set, so every endpoint that calls a model will fail",
   };
+
+  // Asked for rather than always run: it queries the database, and a monitor
+  // polling this endpoint would otherwise keep a scale-to-zero database awake.
+  if (new URL(request.url).searchParams.get("deep") === "1") {
+    const shared = await isSharedLimitWorking();
+    checks.usageLimit = {
+      // Outside production the per-instance limiter is an acceptable answer.
+      ok: shared || process.env.VERCEL_ENV !== "production",
+      detail: shared ? "shared across instances" : "falling back to per-instance",
+    };
+  }
 
   const healthy = Object.values(checks).every((c) => c.ok);
 
